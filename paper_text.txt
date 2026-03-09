@@ -1,0 +1,750 @@
+﻿--- PAGE 1 ---
+2025 Asia Pacific Signal and Information Processing Association Annual Summit and Conference (APSIPA ASC)
+Monomial Matrix Relocation on the Loss Function
+Level-Set of Feedforward Neural Networks
+Ozgur Soysal, Arda Ozdemir, Yigit Yildirim and Orhan Arikan
+Department of Electrical and Electronics Engineering, Bilkent University, Ankara, Turkey
+E-mail: ozgur.soysal@ug.bilkent.edu.tr, arda.ozdemir@ug.bilkent.edu.tr, yigit.yildirim@bilkent.edu.tr, oarikan@ee.bilkent.edu.tr
+AbstractÔÇöGradient-based optimizers are crucial for the success
+of deep learning methods; however, such optimizers frequently
+suffer from slow convergence and can become trapped in subopti-
+mal local minima or plateaus. To overcome this issue, we propose
+a novel optimization technique called Monomial Equivalence -
+Interleaved Training (ME-IT) to augment well-known optimizers.
+ME-IT periodically applies a monomial matrix transformÔÇöa
+computationally cheap, loss-preserving transformation that lever-
+ages the inherent symmetries of the network. This ÔÇ£re-locatesÔÇØ
+the model to a functionally identical but parametrically different
+location on the same loss level set, enabling the network to explore
+the loss surface and find favorable points for continued gradient
+descent. Experiments on the MNIST dataset demonstrate that
+ME-IT-applied models converge significantly faster and discover
+final solutions with lower loss and higher accuracy than their
+state-of-the-art counterparts. A test accuracy improvement of
+Ôê╝0.3% is achieved on the MNIST dataset with respect to the
+model with Cosine Annealing with Warm Restarts, and a training
+speedup of around 2├ù is reached for shorter training sessions.
+This work establishes that strategically leveraging network sym-
+metries is a practical tool for improving and accelerating deep
+learning optimization.
+I. INTRODUCTION
+Successful Deep Learning (DL) methods rely on the efficacy
+of gradient-based optimizers. Even though optimizers like
+Stochastic Gradient Descent (SGD) or Adam [1] have been
+deployed to a great extent for training complex neural architec-
+tures, descending a non-convex landscape with such methods
+[2] has various important aspects to consider for achieving
+high-performance in a short time. Namely, the unknown and
+challenging topology of the loss landscape may force the
+existing optimizers to converge to suboptimal minima, if not
+stall them completely. Current optimizers tend to get stuck on
+wide and flat plateaus and take many iterations to converge.
+Even so, inability to effectively escape local minima causes
+models to have poor generalization performance.
+Overcoming such limitations is an important challenge
+in DL. To this end, we propose a novel training scheme,
+ME-IT. ME-IT interleaves parameter updates with loss-
+preserving network-wide transformations to descend from a
+loss-equivalent but steeper point on the loss surface. Namely,
+network weights can be transformed via monomial groups that
+exploit inherent symmetries of feedforward neural networks
+(FNNs). [3] has previously established that FNNs exhibit
+equivalences under monomial group actions under certain
+conditions. Inspired by this, we propose to exploit such
+equivalences and transform the network weight before param-
+eter updates via computationally inexpensive, loss-preserving
+monomial transforms. This allows the network to continue its
+descend from a different point on the same loss level set. Thus,
+our contributions in this work are threefold:
+1) We propose ME-IT algorithm, a novel method that
+interleaves transforms between monomial equivalent net-
+works and parameter updates to effectively escape loss
+plateaus and suboptimal parameter configurations.
+2) We empirically demonstrate that training standard mod-
+els with ME-IT leads to significantly faster convergence
+rates and the discovery of better final solutions on
+benchmark classification tasks using the MNIST [4]
+dataset.
+3) We show that the resulting models achieve not only
+lower final training loss but also higher test accuracy,
+indicating that the ability to escape poor local minima
+translates to improved generalization.
+In Section II, we present a review of existing network
+symmetries and studies on loss surfaces. In Section III, we
+describe ME-IT algorithm with key observations. Then, we
+compare ME-IT with Cosine Annealing with Warm Restarts
+(CAWR) learning rate scheduler empirically and conduct ab-
+lation studies on ME-IT parameters in Section IV.
+II. RELATED WORK
+A. Permutation Symmetry in Feedforward Networks
+The existence of symmetries in the parameter space of FNNs
+has long been recognized as a fundamental property. Foun-
+dational work [5] shows network parameters to approximate
+the target input-output mapping are not necessarily unique.
+One particular and well-established equivalence is permutation
+symmetry, which can be achieved by rearranging n many
+neurons of a Multi-Layer Perceptron (MLP). By permuting
+corresponding neurons in adjacent layers, the input-output
+function of the overall network can be preserved, implying
+at least n! many equivalent parameter configurations for each
+such layer, leading to a factorial explosion of functionally
+identical solutions in the total weight space [6].
+Even though the existence of such equivalences implies
+global minima points are repeated, it also implies optimization
+of network parameters initialized from a random point will be
+challenging. Namely, [7] investigated how these symmetries
+affect the loss landscape geometrically, and demonstrated that
+
+
+--- PAGE 2 ---
+permutation symmetries induce first-order saddle points lo-
+cated on the paths connecting multiple equivalent minima. [7]
+proved continuous paths between symmetric solutions exist.
+This shows that these are critical points located within high-
+dimensional plateaus of constant loss. The presence of these
+symmetry-induced saddle points and the associated flat regions
+can significantly slow or stall the convergence of first-order
+optimization methods like SGD, which rely on local gradient
+information to navigate the parameter space.
+[3] has characterized monomial matrix group action on
+the weight space of a network. By definition, a monomial
+matrix is the product of a permutation matrix and a non-
+singular diagonal matrix. It is a square matrix with exactly
+one non-zero entry in each row and column. This definition
+implies that monomial matrices combine discrete permutations
+with continuous scaling, as pointed out by [3]. This extends
+discrete permutation symmetry to a broader and more general
+group of continuous transformations, particularly for networks
+employing positively homogeneous activation functions, such
+as the Rectified Linear Unit (ReLU) and its variants. For these
+networks, the computed function is invariant not only to neuron
+permutation but also to scaling transformations. Specifically,
+the incoming weights of any given neuron can be scaled
+by a positive scalar c, and as long as its outgoing weights
+are correspondingly scaled by 1/c, the networkÔÇÖs input-output
+function remains unchanged. [3] established that for many
+standard feedforward architectures with ReLU-like activations,
+the monomial matrix group represents the maximal symmetry
+group of the network function.
+Our work is predicated on this insight, using transformations
+from this group to navigate the parameter space. Specifically,
+these insights hint that optimal solutions do not exist as isolated
+points in the weight space. Instead, they form continuous, high-
+dimensional manifolds or level-sets of constant loss. Hence,
+a parameter vector ╬© can be transformed via a symmetry
+operation, e.g., a monomial matrix transformation, into ╬©ÔÇ▓ such
+that the loss L(╬©) = L(╬©ÔÇ▓). Thus, we propose to transform
+the optimization problem from a search for a single point to
+the identification of a desirable high-dimensional manifold of
+solutions.
+B. Mode Connectivity
+The notion of optimal points lying on continuous manifolds
+had been empirically and theoretically established with the
+concept of mode connectivity. This phenomenon refers to the
+ability to find a simple, high-accuracy path through the weight
+space that connects two distinct solutions found by indepen-
+dent training runs of SGD. Initial work [8] demonstrated that
+it is possible to find simple curves (e.g., Bezier curves with
+only one or two control points) connecting two independently
+trained models, along which the training and test error remain
+arbitrarily low.
+This finding was further investigated by [9], who argued that
+for sufficiently overparameterized networks, these minima are
+not just pairwise connected but belong to a single, contiguous
+basin of attraction. They provided evidence that ÔÇ£essentially
+no barriersÔÇØ with high loss exist between these solutions. This
+body of research strongly suggests that the set of good solu-
+tions forms a single, connected component in the weight space.
+This topological structure provides the geometric foundation
+for the proposed ÔÇ£relocationÔÇØ mechanism, which is essentially
+a discrete method for traversing these level-sets.
+C. Implicit Geometric Methods
+Some recent work argues that wide, flat minima tend
+to generalize better than sharp, narrow ones. To this end,
+methods such as Stochastic Weight Averaging (SWA) [10]
+and Sharpness-Aware Minimization (SAM) [11] have been
+proposed to exploit the loss landscapeÔÇÖs inherent structure
+rather than employing algebraic symmetries. SWA maintains
+a running average of the model weights encountered during
+the later epochs of training. SAM seeks to find parameter
+values that lie in neighborhoods with uniformly low loss,
+effectively finding flat minima by solving a min-max optimiza-
+tion problem. These methods mainly focus on improving the
+generalization of neural networks and reducing gradient noise.
+Yet, due to their bias towards wide minima, they tend to take
+some time to converge fully.
+D. Explicit Symmetry-Based Methods
+In contrast, other approaches have sought to directly ex-
+ploit the known algebraic symmetries of the weight space. A
+prominent application is in model merging and ensembling.
+[12] developed a technique, ÔÇ£Git Re-Basin,ÔÇØ that can merge
+two independently trained models by finding an optimal per-
+mutation that aligns their neurons. By solving the assignment
+problem to match neurons between the models before averag-
+ing their weights, this method places them into an equivalent
+basin of attraction, enabling effective merging where naive
+weight averaging would fail. This work directly addresses
+permutation invariance to achieve its goal. Yet, it requires two
+independently trained models so that their parameters can be
+averaged. Concurrently, other lines of research have explored
+the dynamic rewiring of network connectivity during training,
+using learnable permutations to achieve structural plasticity,
+particularly for tasks in non-stationary environments [13].
+E. Learning Rate Schedulers
+To increase model generalization and decrease the training
+time, learning rate schedulers have been proposed to adaptively
+tune the learning rate during training. In [14], the classical mo-
+mentum technique has been proposed, in which the optimizer
+accumulates a velocity vector parallel to a persistent reduction
+and increases the learning rate when moving in that direction.
+This allows learning faster at steep loss surfaces. In [15],
+Cosine Annealing with Warm Restarts (CAWR) has been pro-
+posed, and it has been the preference of DL applications since.
+CAWR reduces the learning rate until a predefined threshold
+in a cos wave and jumps back to the initial rate. [15] has
+shown that much faster convergence and better generalization
+is possible with CAWR. In Section IV, we compare ME-IT
+and CAWR empirically.
+2
+
+
+--- PAGE 3 ---
+III. MONOMIAL EQUIVALENCE - INTERLEAVED TRAINING
+(ME-IT) METHOD
+In this section, we describe the ME-IT method that aims to
+augment the gradient descent with loss-preserving structured
+monomial transforms to hopefully continue the descent from
+a more favorable location on the loss surface. We begin by
+formally defining monomial matrices in Definition III.1.
+Definition III.1. A matrix A of size n├ùn is called a monomial
+matrix (or generalized permutation matrix) if A has exactly
+one non-zero entry in each row and column. We will use Gn
+to denote the set of such matrices.
+Note that Definition III.1 implies Gn can also be written as
+Gn = {PD | P ÔêêPn, D ÔêêDn} ,
+(1)
+where Pn and Dn are the sets of n ├ù n permutation ma-
+trices and invertible diagonal matrices on Rn├ùn, respec-
+tively. Now, suppose f : Rn ÔåÆRm represents an FNN
+with weight matrices {W1,
+W2,
+. . . ,
+WLÔêÆ1,
+WL},
+bias vectors {b1, . . . , bL}, and piecewise linear activation
+functions {¤â1, . . . , ¤âL} at each layer. Then the adjusted
+FNN
+╦åf with the same structure as f, but with weights
+{M1W1, M2W2M ÔêÆ1
+1 , . . . , MLÔêÆ1WLÔêÆ1M ÔêÆ1
+LÔêÆ2, WLM ÔêÆ1
+LÔêÆ1}
+and bias vectors {M1b1,
+M2b2,
+. . . ,
+MLÔêÆ1bLÔêÆ1,
+bL}
+is functionally equivalent to f, ÔêÇMi ÔêêG+
+n (i.e. f(x) =
+╦åf(x)
+ÔêÇx ÔêêRn). This can be seen by expanding the feed-
+forward operation of an input x as
+¤âL
+
+WLM ÔêÆ1
+LÔêÆ1¤âLÔêÆ1
+ MLÔêÆ1WLÔêÆ1M ÔêÆ1
+LÔêÆ2¤âLÔêÆ2(┬À ┬À ┬À )+bLÔêÆ1
+
++bL
+
+= ¤âL [WL¤âLÔêÆ1 (WLÔêÆ1¤âLÔêÆ2(┬À ┬À ┬À ) + bLÔêÆ1) + bL] ,
+(2)
+since activations ¤âl, ÔêÇl Ôêê[1, L] are piecewise linear. This
+observation leads to the following lemma.
+Lemma III.1. A set of generalized permutation matrices {Mi}
+acting on a feedforward neural network f transforms f onto
+a new network ╦åf on the level set of the loss surface.
+The proposed ME-IT technique builds upon Lemma III.1,
+and augments existing gradient-based methods. Thus, the core
+principle is to hybridize the training process by introducing
+a new operation, the ÔÇ£relocate,ÔÇØ to complement the standard
+descent step. The training loop alternates between two primary
+states:
+ÔÇó DESCEND: In this state, the model parameters W are
+updated using the chosen base optimizer according to the
+local gradient of the loss function L(W).
+ÔÇó RELOCATE:A loss-preserving transformation is applied
+to the weights, moving the model to a new point W ÔÇ▓ such
+that L(W ÔÇ▓) = L(W).
+This allows the optimizer to escape unfavorable local geome-
+tries from which the DESCEND operation alone cannot easily
+recover.
+A. The Monomial Relocation Transformation
+The key mechanism enabling the RELOCATE operation is
+a symmetry transformation based on monomial matrices. A
+monomial matrix M ÔêêGn is a square matrix having exactly
+one non-zero entry in each row and column.
+Given a hidden layer l with weight matrix Wl and bias bl and
+the subsequent layer l + 1 with weights Wl+1, the monomial
+relocation is defined by the following updates:
+Wl ÔåÆMWl
+(3)
+Wl+1 ÔåÆWl+1M ÔêÆ1
+(4)
+bl ÔåÆMbl
+(5)
+The permutation matrix P effectively reorders the neurons
+in layer l, while the diagonal matrix D scales them. The
+compensating transformation M ÔêÆ1 applied to the next layerÔÇÖs
+weights perfectly neutralizes this effect, given the activation
+function is homogeneous, ensuring that the input to layer
+l + 2 and all subsequent network outputs remain unchanged.
+Consequently, the value of the loss function L(W) is exactly
+preserved. The above transformation is applied to each layer
+in the network. An important aspect to consider is when to
+apply the ME-IT transformation to the network weights. The
+following lemma demonstrates that transforming before and
+after gradient steps would yield different results.
+Lemma III.2. Let M(┬À) denote the ME-IT transformation and
+SGD(┬À) denote one step of gradient descent. Then, operators
+M(┬À) and SGD(┬À) do not commute, i.e.,
+SGD(M(╬©)) ╠©= M(SGD(╬©)) .
+(6)
+Proof: Suppose SGD(M(╬©)) = M(SGD(╬©)) . Observe
+that transforming network weights after gradient descent yields
+the following parameter updates for layer i:
+Wi ÔåÉMWi ÔêÆ╬ÀM (ÔêçWiL)╬© ,
+(7)
+bi ÔåÉMbi ÔêÆ╬ÀM (ÔêçbiL)╬© ,
+(8)
+Wi+1 ÔåÉWi+1M ÔêÆ1 ÔêÆ╬À
+ ÔêçWi+1L
+
+╬© M ÔêÆ1 ,
+(9)
+where (ÔêçWiL)╬©, (ÔêçbiL)╬©,
+ ÔêçWi+1L
+
+╬© denote the gradient of
+the loss L at point ╬© w.r.t. parameters Wi, bi, and Wi+1,
+respectively, and ╬À is the learning rate. On the other hand,
+transformed parameters W ÔÇ▓
+i
+:=
+MWi, bÔÇ▓
+i
+:=
+Mbi, and
+W ÔÇ▓
+i+1 := Wi+1M ÔêÆ1 will yield parameter updates:
+W ÔÇ▓
+i ÔåÉW ÔÇ▓
+i ÔêÆ╬À
+ ÔêçW ÔÇ▓
+i L
+
+╬©ÔÇ▓
+(10)
+bÔÇ▓
+i ÔåÉbÔÇ▓
+i ÔêÆ╬À
+ ÔêçbÔÇ▓
+iL
+
+╬©ÔÇ▓
+(11)
+W ÔÇ▓
+i+1 ÔåÉW ÔÇ▓
+i+1 ÔêÆ╬À
+
+ÔêçW ÔÇ▓
+i+1L
+
+╬©ÔÇ▓
+(12)
+Now, observe that gradients w.r.t. transformed parameters can
+be shown as
+
+ÔêçW ÔÇ▓
+i L
+
+╬©ÔÇ▓ = M ÔêÆT (ÔêçWiL)╬©
+(13)
+
+ÔêçbÔÇ▓
+iL
+
+╬©ÔÇ▓ = M ÔêÆT (ÔêçbiL)╬©
+(14)
+
+ÔêçW ÔÇ▓
+i+1L
+
+╬©ÔÇ▓ =
+ ÔêçWi+1L
+
+╬© M T
+(15)
+Thus, SGD(M(╬©)) = M(SGD(╬©)) implies M T = M ÔêÆ1, yet
+this forms a contradiction as M T M = D2 ╠©= I for a general
+monomial matrix. This completes the proof.
+3
+
+
+--- PAGE 4 ---
+Fig. 1.
+MLP Architecture on which Experiments are Conducted
+Lemma III.2 shows that the order of ME-IT and parameter
+updates matters. Thus, we apply ME-ITs before each parameter
+update so that the training process can be sped up significantly
+when the transformation carries the network parameters to a
+much steeper point. In the next section, a method to ensure
+this is presented.
+Remark. A critical implementation detail is the handling of the
+base optimizerÔÇÖs internal state. When a relocation is performed
+on weights Wl and Wl+1, their local geometric context is com-
+pletely changed. Therefore, the historical information stored
+by the optimizer, such as momentum and variance estimates
+in Adam [1], becomes invalid for these specific parameters.
+One can choose to either reset such variables or adapt them
+using the relocation matrices.
+B. Generating Relocation Matrices
+In this section, we propose a heuristic for generating M =
+PD such that the relocation operation yields maximal effect
+on training, and the transformed network parameters are at a
+steeper point. The proposed heuristic aims to maintain training
+stability by setting a maximal benefit factor r. Using the update
+equations (10), (11), and (12) with the known fact that ÔêåL =
+ÔêÆ╬ÀTr(ÔêçLT ÔêçL) for gradient descent, the expected loss change
+of doing a descent operation (under the linearity assumption)
+without and with a relocation can be written, respectively, as:
+(ÔêåL)GD =ÔêÆ╬À
+N
+X
+j=1
+ ÔêÑ(ÔêçWi+1L)jÔêÑ2
+2+ÔêÑ(ÔêçWiL)jÔêÑ2
+2+ÔêÑÔêçbiLÔêÑ2
+2
+
+,
+(ÔêåL)R = ÔêÆ╬À
+N
+X
+j=1
+
+d4
+jÔêÑ(ÔêçWi+1L)jÔêÑ2
+2 + 1
+d4
+j
+ ÔêÑ(ÔêçWiL)jÔêÑ2
+2
++ ÔêÑÔêçbiLÔêÑ2
+2
+ 
+.
+(16)
+where (ÔêçWi+1L)j denotes the jÔÇÖth row of ÔêçWi+1L. Let
+fj(dj) := (ÔêåL)R/(ÔêåL)GD. Maximizing fj(dj) would imply
+the maximal benefit and the fastest descent is achieved under
+the linear approximation assumption. Yet, observe that fj(┬À)
+is a concave function and fj(dj) are unbounded, thus it can
+endanger training stability. Furthermore, the Hessian of the
+parameters grows with d8
+j, invalidating the benefit functions
+above by changing linearity around the point ╬©. This ne-
+cessitates imposing some limits on dj. When dj = 1, we
+have fj(dj) = 1, implying ME-IT is equivalent to usual
+gradient descent. Observe that d4
+j appears as a multiplicative
+and divisive term in (16). To avoid gradients blowing up
+or diminishing, we propose to set dj to conservative values
+around 1. Namely, for dj > 1, the term with ÔêÑÔêçWi+1LÔêÑ2
+2
+would dominate the sum in (16). Likewise, when dj < 1, the
+0
+20
+40
+60
+80
+100
+Epoch
+10ÔêÆ5
+10ÔêÆ4
+10ÔêÆ3
+10ÔêÆ2
+10ÔêÆ1
+Train Loss
+r = 30, ¤â = 0.2
+Cosine T0 = 5
+Cosine T0 = 10
+Cosine T0 = 20
+0
+20
+40
+60
+80
+100
+Epoch
+95
+96
+97
+98
+99
+100
+Test Accuracy
+Fig. 2.
+Training dynamics comparing our ME-IT augmented optimizer (blue)
+against a standard baselines. (a) Training Loss over 200 epochs. (b) Test
+Accuracy (%). The base learning rate is 0.1 unless otherwise stated.
+sum in (16) is being dominated by ÔêÑ(ÔêçWiL)jÔêÑ2
+2 + ÔêÑÔêçbiLÔêÑ2
+2.
+Consider the case when fj(dj) = r, for some r ÔêêR. The
+corresponding ╦ådj = dj|fj(dj)=r can be either ╦ådj > 1 or ╦ådj < 1.
+When ╦ådj Ôë¬1, we clamp ╦ådj to 1 ÔêÆ¤â, so that (16) does not
+blow to infinity. Similarly, due to unbounded nature of fj, we
+clamp ╦ådj to 1 + ¤â when ╦ådj Ôë½1. Hence, for a desired benefit
+factor r, the final value for D = diag(d1, . . . , dN) is given by
+dj = clamp( ╦ådj, [1 ÔêÆ¤â, 1 + ¤â])
+(17)
+where ¤â and r are the hyper-parameters for ME-IT. By tuning
+¤â and r, it is possible to speed up the training process
+significantly while maintaining conservative jumps so that the
+resulting point from which SGD will be conducted is still
+stable.
+By Lemma III.1 and selecting D such that fj(dj) ÔëÑ1,
+the transformed point is at least as favorable as the original
+parameters ╬© in terms of gradient descent performance. This
+way, we aim to continue descending on a steeper surface until
+the next relocation phase.
+IV. RESULTS
+All experiments are conducted on an MLP with ReLU
+activations shown in Fig. 1, trained on the MNIST [4] dataset
+with 60K training images and 10K test images. The hyper-
+parameters for the benchmark CAWR are: number of iterations
+before the first restart T0 = 10, increasing factor of epoch
+interval between two restarts Tmult = 1, minimum learning
+rate ╬Àmin = 0.
+A. Training and Test Performance
+We begin our empirical analysis with a direct comparison of
+the training dynamics between a standard SGD optimizer with
+the addition of CAWR and our proposed ME-IT optimizer.
+Fig. 2 illustrates a representative training run on the target
+dataset over 100 epochs, demonstrating the decay of the
+4
+
+
+--- PAGE 5 ---
+Fig. 3.
+Final test accuracy after 100 epochs as a function of jump variance,
+evaluated across five different ¤â and r values. The baseline can be seen at the
+upper right corner.
+training loss and the rise of test accuracy for various baseline
+models along with ME-IT trained model.
+The results demonstrate that ME-IT can make the training
+loss descend rapidly around epoch 30, and converge to a
+lower value than all baseline models. Furthermore, this sharp
+decrease also affects the test accuracy, obtaining a test accuracy
+0.3% higher than the highest baseline. This demonstrates that
+ME-IT optimizer poses as an efficient optimization method
+that can escape local minima to quickly converge.
+ME-IT optimizer tends to fall behind the baseline until
+epoch 30 during training. This slow-start problem can be
+overcome by using learning rate scheduling whenever the
+jump strategy falls on the conservative side, where monomial
+matrices have condition numbers very close to 1. This regime
+is close to just using SGD, and is suitable for learning rate
+schedulers to speed up the training process.
+B. Robustness and Interaction with Learning Rate
+In this section, we conduct a grid search to investigate how
+¤â and r choices change the performance and generalization
+of an ME-IT trained model. We evaluate the performance of
+the ME-IT optimizer against the baseline across five ¤â values
+(ranging from 0.3 down to 0.1). For each learning rate, we
+varied r between 5 and 40. The results, averaged over multiple
+runs, are presented in Fig. 3.
+The most salient observation from Fig. 3 is that the ME-
+IT-enhanced optimizer consistently outperforms the baseline
+optimizer across a ¤â region of [0.1, 0.25]. For ¤â = 0.3,
+however, we observe that the ME-IT method starts to perform
+worse. For each ¤â Ôêê[0.1, 0.25], the performance of the ME-
+IT model is statistically higher than the baseline, as indicated
+by the non-overlapping standard deviations. This strongly
+suggests that the benefits of the jump mechanism are not
+contingent on a finely-tuned hyperparameter but are instead
+available for a wide range of ¤â and r choices.
+Lastly,
+we
+investigate
+learning
+rates
+╬À
+=
+[0.05, 0.1, 0.15, 0.25, 0.3] to see how the benchmark and
+proposed ME-IT perform. We test with ¤â = 0.05, 0.1, 0.2 for
+0.00
+0.05
+0.10
+0.15
+0.20
+0.25
+0.30
+╬À (Learning Rate)
+97.6
+97.8
+98.0
+98.2
+98.4
+98.6
+98.8
+Test Accuracy
+ME-IT (r = 30, ¤â = 0.05)
+ME-IT (r = 30, ¤â = 0.1)
+ME-IT (r = 30, ¤â = 0.2)
+CAWR (T0 = 20)
+Fig. 4.
+Relation between Learning Rate and Test Accuracy of Two
+Optimization Methods
+each learning rate. The resulting test accuracies averaged over
+5 different seeds are given in Fig. 4.
+In Fig. 4, ME-IT with ¤â = 0.05 obtains the highest peak
+accuracy, whereas ME-IT with ¤â = 0.1 comes second. Under
+high learning rates, ¤â > 0.05 creates stability issues and causes
+the network to diverge. Indicating ╬À and ¤â relation is important
+to fine-tune. Specifically, one needs to decrease ¤â to increase
+╬À, indicating an important trade-off. Study of this trade-off
+is left open for further research. CAWR benchmark tends to
+perform better with increasing learning rate until ╬À = 0.25
+where is peaks at 98.36%, then a small performance decrease is
+observed. Yet, we note that due to the cos nature, the effective
+learning rate is ╬À/2. We conclude that CAWR has more
+tolerance to ╬À choice, while ME-IT achieves the highest
+peak performance. Note that for a larger ╬À, CAWR would
+also diverge as well.
+V. CONCLUSIONS
+In this work, we addressed the persistent challenge of
+gradient-based optimizers becoming trapped in suboptimal
+regions of the neural network loss landscape. We introduced
+ME-IT, a novel optimization technique that improves standard
+models by leveraging the inherent monomial symmetries of
+feedforward networks. By periodically applying computation-
+ally inexpensive, loss-preserving jumps, our method effectively
+relocates the model to new regions of the parameter space,
+allowing it to escape plateaus and poor local minima to find
+more effective descent paths.
+We empirically demonstrated that ME-IT optimizer leads
+to better generalization and higher test accuracy with shorter
+converge times. This implies less data will be required to train
+the network. We proposed a heuristic method for calculating
+such jumps and investigated the introduced hyper-parameters.
+We have shown the benefits of ME-IT optimizer are available
+for a wide-range of hyper-parameter configurations. Yet, we
+have observed that setting too large a learning rate may cause
+the ME-IT optimizer to diverge. How to choose diagonal
+matrices D so that divergence is prevented with maximal
+benefit is still an open question, and left as a further study.
+5
+
+
+--- PAGE 6 ---
+This study was conducted on feedforward neural networks,
+and the direct extension of this specific monomial jump to
+architectures with different symmetry groups, such as Con-
+volutional Neural Networks, remains another open question.
+While we have shown that ME-IT finds ÔÇØbetterÔÇØ regions of
+the loss landscape, a deeper theoretical understanding of the
+geometric properties that make these regions more favorable
+for optimization is a subject for further investigation. Finally,
+beyond finding a single superior model, ME-IT could be used
+as a powerful tool to generate ensembles of diverse, high-
+performing models from a single training run, potentially at
+a negligible additional computational cost.
+REFERENCES
+[1]
+D. P. Kingma and J. Ba, ÔÇ£Adam: A method for stochastic
+optimization,ÔÇØ arXiv preprint arXiv:1412.6980, 2014.
+arXiv: 1412.6980.
+[2]
+D. E. Rumelhart, G. E. Hinton, and R. J. Williams,
+ÔÇ£Learning representations by back-propagating errors,ÔÇØ
+Nature, vol. 323, no. 6088, pp. 533ÔÇô536, 1986. DOI:
+10.1038/323533a0.
+[3]
+V.-H. Tran, T. N. Vo, T. H. Tran, A. T. Nguyen,
+and T. M. Nguyen, ÔÇ£Monomial matrix group equivari-
+ant neural functional networks,ÔÇØ in Advances in Neu-
+ral Information Processing Systems, vol. 37, 2024,
+pp. 48 628ÔÇô48 665.
+[4]
+Y. LeCun and C. Cortes, ÔÇ£MNIST handwritten digit
+database,ÔÇØ 2010. [Online]. Available: http://yann.lecun.
+com/exdb/mnist/.
+[5]
+R.
+Hecht-Nielsen,
+Neurocomputing.
+Reading,
+MA,
+USA: Addison-Wesley, 1990.
+[6]
+R. Hecht-Nielsen, ÔÇ£On the algebraic structure of feed-
+forward network weight spaces,ÔÇØ in Advanced Neural
+Computers, R. ECKMILLER, Ed., Amsterdam: North-
+Holland, 1990, pp. 129ÔÇô135, ISBN: 978-0-444-88400-8.
+DOI: https://doi.org/10.1016/B978-0-444-88400-8.
+50019-4. [Online]. Available: https://www.sciencedirect.
+com/science/article/pii/B9780444884008500194.
+[7]
+J. Brea, B. Simsek, B. Illing, and W. Gerstner, ÔÇ£Weight-
+space symmetry in deep networks gives rise to permu-
+tation saddles, connected by equal-loss valleys across
+the loss landscape,ÔÇØ arXiv preprint arXiv:1907.02911,
+2019. arXiv: 1907.02911.
+[8]
+T. Garipov, P. Izmailov, D. Podoprikhin, D. Vetrov,
+and A. G. Wilson, ÔÇ£Loss surfaces, mode connectivity,
+and fast ensembling of dnns,ÔÇØ in Advances in Neural
+Information Processing Systems, 2018, pp. 8799ÔÇô8808.
+[9]
+F. Draxler, K. Veschgini, M. Salmhofer, and F. Ham-
+precht, ÔÇ£Essentially no barriers in neural network energy
+landscapes,ÔÇØ in International Conference on Machine
+Learning, 2018, pp. 1309ÔÇô1318.
+[10]
+P. Izmailov, D. Podoprikhin, T. Garipov, D. Vetrov, and
+A. G. Wilson, ÔÇ£Averaging weights leads to wider optima
+and better generalization,ÔÇØ in Uncertainty in Artificial
+Intelligence, 2018, pp. 876ÔÇô885.
+[11]
+P. Foret, A. Kleiner, H. Mobahi, and B. Neyshabur,
+ÔÇ£Sharpness-aware minimization for efficiently improv-
+ing generalization,ÔÇØ in International Conference on
+Learning Representations, 2021.
+[12]
+M. K. Ainsworth, J. Hayase, and S. S. Srinivasa, ÔÇ£Git
+re-basin: Merging models modulo permutation symme-
+tries,ÔÇØ in International Conference on Learning Repre-
+sentations, 2023.
+[13]
+Z. Sun and Y. Mu, ÔÇ£Rewiring neurons in non-stationary
+environments,ÔÇØ in Advances in Neural Information Pro-
+cessing Systems, vol. 36, 2023, pp. 28 173ÔÇô28 186.
+[14]
+B. Polyak, ÔÇ£Some methods of speeding up the con-
+vergence of iteration methods,ÔÇØ USSR Computational
+Mathematics and Mathematical Physics, vol. 4, no. 5,
+pp. 1ÔÇô17, 1964, ISSN: 0041-5553. DOI: https://doi.org/
+10.1016/0041-5553(64)90137-5. [Online]. Available:
+https : / / www. sciencedirect . com / science / article / pii /
+0041555364901375.
+[15]
+I. Loshchilov and F. Hutter, ÔÇ£SGDR: stochastic gradi-
+ent descent with restarts,ÔÇØ CoRR, vol. abs/1608.03983,
+2016. arXiv: 1608.03983. [Online]. Available: http://
+arxiv.org/abs/1608.03983.
+6
+
+
